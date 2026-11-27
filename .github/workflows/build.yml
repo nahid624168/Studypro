@@ -13,6 +13,14 @@ jobs:
         run: |
           F=$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)
           if [ -z "$F" ]; then
+            Z=$(find . -maxdepth 2 -iname '*.zip' -not -path './.git/*' | head -1)
+            if [ -n "$Z" ]; then
+              echo "Unzipping $Z"
+              mkdir -p _unzipped && unzip -oq "$Z" -d _unzipped
+              F=$(find _unzipped -name capacitor.config.json | head -1)
+            fi
+          fi
+          if [ -z "$F" ]; then
             echo "ERROR: capacitor.config.json not found in repo. Files in repo:"
             find . -not -path './.git/*' -type f | head -50
             exit 1

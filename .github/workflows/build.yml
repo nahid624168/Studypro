@@ -8,6 +8,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Find project folder
+        id: find
+        run: |
+          F=$(find . -name capacitor.config.json -not -path '*/node_modules/*' | head -1)
+          if [ -z "$F" ]; then
+            echo "ERROR: capacitor.config.json not found in repo. Files in repo:"
+            find . -not -path './.git/*' -type f | head -50
+            exit 1
+          fi
+          D=$(dirname "$F")
+          for X in package.json www/index.html; do
+            [ -f "$D/$X" ] || { echo "ERROR: $D/$X missing. Upload it to the repo."; exit 1; }
+          done
+          echo "dir=$D" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -16,10 +30,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+        working-directory: ${{ steps.find.outputs.dir }}
       - run: npx cap add android
+        working-directory: ${{ steps.find.outputs.dir }}
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        working-directory: ${{ steps.find.outputs.dir }}
+      - run: chmod +x gradlew && ./gradlew assembleDebug
+        working-directory: ${{ steps.find.outputs.dir }}/android
       - uses: actions/upload-artifact@v4
         with:
           name: StudyPro-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.find.outputs.dir }}/android/app/build/outputs/apk/debug/app-debug.apk
